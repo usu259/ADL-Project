@@ -1,0 +1,9 @@
+# Data: raw tiles and processed patches are too large to version.
+# Only the tile list is versioned, so the dataset can be rebuilt (DECISIONS.md D6).
+data/*
+!data/tiles.csv
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

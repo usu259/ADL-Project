@@ -1,0 +1,9 @@
+# Tested with Python 3.12 on Windows 11 (conda env `adl-lidar`).
+laspy[lazrs]==2.7.0   # read LAZ point clouds
+lazrs==0.8.2          # LAZ decompression backend used by laspy
+rasterio==1.5.2       # read GeoTIFF orthophotos, crop windows
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+requests==2.34.2      # swisstopo STAC API queries + downloads
+tqdm==4.70.1          # progress bars
