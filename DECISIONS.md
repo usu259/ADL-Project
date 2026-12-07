@@ -204,6 +204,8 @@ training manageable. Rejected: only the north-eastern 2024 block (less variety),
 hand-picked landscape blocks (subjective, few areas per split), 25 or 100 tiles.
 
 ## D23 — Geographic split: 10 x 10 km blocks, 70 / 15 / 15 (2026-12-06, step 7)
+**Updated by D28 (2026-12-07):** the 10 km blocks were replaced by distance groups;
+the 15 / 15 / 70 targets and the random assignment of whole groups still hold.
 **Decision:** Tiles are grouped in 10 x 10 km blocks; whole blocks are assigned at
 random (fixed seed) to test, then val, until each holds round(15 %) of the tiles;
 the remaining blocks go to train (~70 %). Patches inherit the split of their tile.
@@ -257,6 +259,9 @@ dropped by the 1024-point rule (D20), e.g. 249 patches of tile 2510-1165 (train)
 Recovering them would mean re-running 6 tiles with a lower threshold (~3 GB) for
 patches with very few points, i.e. poor LiDAR/image pairs. Rejected: lowering the
 threshold, adding lake tiles to train (new selection + changing the split logic).
+**Update 2026-12-07 (new split, D28):** the 58 water-dominated patches are now 52 in
+train, 5 in val and 1 in test. Water is still too rare to be evaluated on its own,
+so merging it into "other" in the linear probe still applies.
 
 ## D27 — z scaling is decided at training time (2026-12-06, step 8)
 **Decision:** Keep the stored z (height above the patch's lowest point / 25 m,
@@ -267,3 +272,28 @@ up to 9.5 (238 m) and ~21 % of the points above 1. Any linear rescaling can be d
 on load without re-extracting. Rejected: height above ground from a local terrain
 model (separates objects from terrain but needs a new extraction of all 50 tiles,
 ~12.5 GB, and more code; it also drops the terrain shape).
+
+## D28 — Split by distance groups: at least 10 km between splits (2026-12-07, step 7)
+**Decision:** The 10 x 10 km blocks of D23 are replaced by distance groups: tiles
+closer than 10 km to each other (centre to centre), directly or through a chain of
+other tiles, form a group (32 groups, the largest has 5 tiles). Whole groups are
+assigned at random (fixed seed) to test, then val, as in D23: a group is added
+while the split is still below its target of 8 tiles, so the last group can exceed
+it. Result: train 32 / val 10 / test 8 tiles = 12,440 / 3,998 / 3,196 patches
+(63 / 20 / 16 %). `04_split.py` computes the smallest distance between tiles of
+different splits, prints it, writes it on the split map and stops with an error if
+it is below 10 km. It is now 10.2 km (before: 4.5 km, 5 pairs below 10 km).
+**Why:** The blocks did not guarantee any distance: 33 of the 41 blocks held a
+single tile, so the split was almost a random split by tile, and two tiles on the
+two sides of a block border could have been neighbours in different splits. With
+the groups a minimum distance holds by construction. Only the `split` column of
+`tiles.csv` / `patches.csv` changed: nothing was downloaded or extracted again.
+10 km is the largest practical threshold (at 15 km one group has 17 tiles, at
+20 km 33). Rejected: keeping the blocks and only reporting the measured distance
+(no guarantee); a whole region (western Switzerland) as test set (see D23);
+skipping a group that would exceed the target (34 / 8 / 8 tiles; we kept the
+assignment rule of D23).
+**Limits:** Tiles of different splits still come from the same regions and flight
+campaigns, so the test set measures generalisation to new areas, not to new
+regions. The splits differ in composition (top view, mean share of buildings:
+train 3.6 %, val 8.2 %, test 2.6 %; only 7 test patches are more than 50 % building).

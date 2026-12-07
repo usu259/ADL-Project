@@ -39,8 +39,8 @@ POINT_FEATURES = ["x", "y", "z", "intensity", "return_number", "number_of_return
 # Class groups of the label fractions; "other" = every remaining code (1, 14, 15, 17, 27).
 CLASS_GROUPS = {"ground": [2], "vegetation": [3], "building": [6, 26], "water": [9]}
 
-# --- Split (D23) -------------------------------------------------------------
-SPLIT_BLOCK_KM = 10    # tiles in the same 10 x 10 km block always share a split
+# --- Split (D23, D28) --------------------------------------------------------
+SPLIT_MIN_DISTANCE_KM = 10  # tiles closer than this (centre to centre) always share a split
 SPLIT_FRACTIONS = {"test": 0.15, "val": 0.15, "train": 0.70}  # filled in this order
 # Plot colour of each split, shared by all figures (colour-blind-safe categorical palette)
 SPLIT_COLORS = {"train": "#257de0", "val": "#f47230", "test": "#00b894"}

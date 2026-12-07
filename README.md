@@ -29,7 +29,7 @@ Run the scripts in `preprocessing/` in order, from the project root
 | `01_select_tiles.py` | Selects the tiles and their LiDAR + orthophoto pair and writes `data/tiles.csv`. `--random`: the dataset, i.e. the test tile + random tiles of the 2024+ campaign, 50 in total (~3 min, metadata only). Without it: the tiles of `config.TILES` / `--tiles`; `--download` also downloads their raw files (to inspect a tile). |
 | `02_inspect_tile.py` | Optional. Prints point count, density, attributes, class frequencies, returns, intensity and acquisition dates of the raw LiDAR file(s) of one tile, plus size, CRS and band statistics of its orthophoto (needs `01_select_tiles.py --download`). |
 | `03_extract_patches.py` | For each tile of `data/tiles.csv`: downloads the raw files, cuts the tile into 50 x 50 m patches (1024 sampled points with 6 features, a 224 x 224 RGB image crop, class-group fractions), saves them and deletes the raw files (`--keep-raw` keeps them). Already saved tiles are skipped. About 1–2 min per tile (download ~35 s + extraction 30–75 s); ~48 MB of output per tile. |
-| `04_split.py` | Geographic split: groups the tiles in 10 x 10 km blocks and assigns whole blocks to test / val / train (~15 / 15 / 70 % of the tiles). Writes the `split` column to `tiles.csv` and `patches.csv` and saves `figures/split_map.png`. |
+| `04_split.py` | Geographic split: groups the tiles that are closer than 10 km to each other and assigns whole groups to test / val / train (~15 / 15 / 70 % of the tiles), so tiles of different splits are at least 10 km apart (checked by the script). Writes the `split` column to `tiles.csv` and `patches.csv` and saves `figures/split_map.png`. |
 | `05_eda.py` | Sanity checks + EDA figures. Checks that arrays and `patches.csv` match (same patches, same order, shapes, dtypes) and that every value is in range; stops with an error if not. Then writes the figures listed below to `figures/` (~20 s). `--tiles` restricts it to some tiles (quick test). |
 
 All parameters (paths, tiles, thresholds, patch settings) are set in
@@ -80,7 +80,8 @@ with np.load("data/processed/tiles/2697-1261_points.npz") as f:
 
 ### Dataset summary and figures
 
-19,634 patches from 50 tiles: train 13,346 (34 tiles), val 3,112 (8), test 3,176 (8).
+19,634 patches from 50 tiles: train 12,440 (32 tiles), val 3,998 (10), test 3,196 (8).
+Tiles of different splits are at least 10 km apart (closest pair: 10.2 km, D28).
 Figures written by `05_eda.py` to `figures/`:
 
 | Figure | Content |
@@ -94,11 +95,14 @@ Figures written by `05_eda.py` to `figures/`:
 | `point_features.png` | Distribution of the 6 stored point features (2000 random patches) |
 | `points_per_patch.png` | Number of real points per patch (median ~30 points/m²) |
 
-Things to know before training (DECISIONS.md D25-D27):
+Things to know before training (DECISIONS.md D25-D28):
 - Classes are imbalanced: on average ~57 % ground, ~35 % vegetation, ~4 % building,
-  ~4 % other and <1 % water (top view). Water is almost absent from train
-  (lake patches have too few real points and were dropped), so it should be merged
-  into "other" in the linear probe.
+  ~4 % other and <1 % water (top view). Water is rare (lake patches have too few
+  real points and were mostly dropped): only 58 patches are more than 50 % water,
+  52 in train, 5 in val and 1 in test, so it should be merged into "other" in the
+  linear probe.
+- The splits differ in composition: the mean share of buildings (top view) is
+  3.6 % in train, 8.2 % in val and 2.6 % in test (`class_fractions_by_split.png`).
 - `z` mixes terrain slope and object height: it reaches ~9.5 (238 m) in the
   mountains and ~21 % of the points are above 1. Rescale it on load (e.g. subtract
   the patch mean) when training.
