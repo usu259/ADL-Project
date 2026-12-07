@@ -8,7 +8,7 @@ to [0, 1], normalised with the ImageNet mean / std and passed through ResNet-50
 without its classification layer. The embedding is the 2048-d vector after the
 global average pooling (not L2-normalised).
 
-Output: data/processed/image_embeddings.npz
+Output: data/image_embeddings.npz (compressed, ~75 MB, versioned in git: D30)
     embeddings (N, 2048) float32, patch_id (N,) -- same order as patches.csv
 
 Uses the GPU if one is available, otherwise the CPU.
@@ -71,8 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tiles", nargs="+", help="tile ids to embed (default: all)")
-    parser.add_argument("--out", default=config.PROCESSED_DIR / "image_embeddings.npz",
-                        help="output file")
+    parser.add_argument("--out", default=config.IMAGE_EMBEDDINGS, help="output file")
     args = parser.parse_args()
 
     patches = pd.read_csv(config.PATCHES_CSV)
@@ -85,7 +84,9 @@ def main():
     groups = patches.groupby("tile_id", sort=False)["patch_id"]
     embeddings = np.concatenate([embed_tile(model, tile_id, ids, device)
                                  for tile_id, ids in tqdm(groups)])
-    np.savez(args.out, embeddings=embeddings, patch_id=patches["patch_id"].to_numpy(dtype=str))
+    # compressed: lossless and small enough (< 100 MB) to be versioned on GitHub (D30)
+    np.savez_compressed(args.out, embeddings=embeddings,
+                        patch_id=patches["patch_id"].to_numpy(dtype=str))
     print(f"Wrote {args.out}: embeddings {embeddings.shape}")
 
 if __name__ == "__main__":

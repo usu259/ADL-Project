@@ -15,6 +15,7 @@ TILES_CSV = DATA_DIR / "tiles.csv"  # one row per tile: paired years + source UR
 PROCESSED_DIR = DATA_DIR / "processed"
 PATCH_TILES_DIR = PROCESSED_DIR / "tiles"     # <tile>_points.npz, <tile>_images.npz, <tile>_meta.csv
 PATCHES_CSV = PROCESSED_DIR / "patches.csv"   # one row per patch, all tiles (D21)
+IMAGE_EMBEDDINGS = DATA_DIR / "image_embeddings.npz"  # ResNet-50 embeddings, versioned (D29, D30)
 FIGURES_DIR = PROJECT_ROOT / "figures"
 
 # --- swisstopo STAC API ------------------------------------------------------

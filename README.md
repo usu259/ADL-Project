@@ -31,7 +31,7 @@ Run the scripts in `preprocessing/` in order, from the project root
 | `03_extract_patches.py` | For each tile of `data/tiles.csv`: downloads the raw files, cuts the tile into 50 x 50 m patches (1024 sampled points with 6 features, a 224 x 224 RGB image crop, class-group fractions), saves them and deletes the raw files (`--keep-raw` keeps them). Already saved tiles are skipped. About 1–2 min per tile (download ~35 s + extraction 30–75 s); ~48 MB of output per tile. |
 | `04_split.py` | Geographic split: groups the tiles that are closer than 10 km to each other and assigns whole groups to test / val / train (~15 / 15 / 70 % of the tiles), so tiles of different splits are at least 10 km apart (checked by the script). Writes the `split` column to `tiles.csv` and `patches.csv` and saves `figures/split_map.png`. |
 | `05_eda.py` | Sanity checks + EDA figures. Checks that arrays and `patches.csv` match (same patches, same order, shapes, dtypes) and that every value is in range; stops with an error if not. Then writes the figures listed below to `figures/` (~20 s). `--tiles` restricts it to some tiles (quick test). |
-| `06_embed_images.py` | Precomputes the embedding of every image patch with the frozen ResNet-50 (ImageNet weights `IMAGENET1K_V2`, 2048-d vector after the global average pooling, not L2-normalised) and writes `data/processed/image_embeddings.npz`. Uses the GPU if available; ~20 min on CPU. `--tiles` + `--out` for a quick test. |
+| `06_embed_images.py` | Precomputes the embedding of every image patch with the frozen ResNet-50 (ImageNet weights `IMAGENET1K_V2`, 2048-d vector after the global average pooling, not L2-normalised) and writes `data/image_embeddings.npz` (compressed, ~75 MB, versioned in git). Uses the GPU if available; ~20 min on CPU. `--tiles` + `--out` for a quick test. |
 
 All parameters (paths, tiles, thresholds, patch settings) are set in
 `preprocessing/config.py`. More steps are added as they are implemented.
@@ -58,12 +58,17 @@ Written to `data/processed/` (DECISIONS.md D21):
 ```
 data/processed/
 ├── patches.csv              # one row per patch, all tiles
-├── image_embeddings.npz     # embeddings (N, 2048) float32, patch_id (same order as patches.csv)
 └── tiles/
     ├── <tile>_points.npz    # points (P, 1024, 6) float32, patch_id, feature_names
     ├── <tile>_images.npz    # images (P, 224, 224, 3) uint8 RGB, patch_id
     └── <tile>_meta.csv      # rows of this tile (same order as the arrays)
 ```
+
+`06_embed_images.py` writes `data/image_embeddings.npz`: `embeddings` (N, 2048) float32
+and `patch_id`, in the same order as `patches.csv` (DECISIONS.md D29, D30). This file
+is versioned, so the embeddings are available right after cloning the repository;
+the patches themselves (`data/processed/`) are not and must be rebuilt with
+`03_extract_patches.py`.
 
 Point features: `x`, `y` (relative to the patch centre), `z` (relative to the
 patch's lowest point), all divided by 25 m; `intensity` / 65535; `return_number`;
@@ -165,7 +170,7 @@ ADL-Project/
 ├── preprocessing/       # one numbered script per pipeline step
 │   ├── config.py        # all paths and parameters
 │   └── common.py        # shared helpers (tile geometry, STAC queries, download, output paths)
-├── data/                # raw/ and processed/ data (not versioned, except tiles.csv)
+├── data/                # raw/ and processed/ data (not versioned), tiles.csv and image_embeddings.npz (versioned)
 └── figures/             # sanity-check and EDA figures
 ```
 

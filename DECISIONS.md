@@ -299,6 +299,8 @@ regions. The splits differ in composition (top view, mean share of buildings:
 train 3.6 %, val 8.2 %, test 2.6 %; only 7 test patches are more than 50 % building).
 
 ## D29 — Image embeddings: frozen ResNet-50, computed once (2026-12-07, step 9)
+**Updated by D30 (2026-12-07):** the file is now `data/image_embeddings.npz`,
+compressed (~75 MB); its content is unchanged.
 **Decision:** `06_embed_images.py` passes every 224 x 224 RGB crop (scaled to
 [0, 1], ImageNet mean / std) through torchvision's ResNet-50 with the
 `IMAGENET1K_V2` weights and without its classification layer. The embedding is the
@@ -317,3 +319,17 @@ file per tile (50 files to concatenate at training time).
 **Check (tile 2697-1261):** 400 distinct embeddings, no NaN; for 64 % of the
 patches the nearest neighbour has the same dominant class group (33 % for random
 pairs).
+
+## D30 — Image embeddings versioned in git, compressed (2026-12-07, step 9)
+**Decision:** `06_embed_images.py` writes the embeddings to `data/image_embeddings.npz`
+with `np.savez_compressed`, and `.gitignore` lets this one file through, so it is
+versioned and pushed to GitHub with the code. The content is the same as in D29
+(`embeddings` (19634, 2048) float32, `patch_id`): the compression is lossless
+(checked: bit-identical arrays) and the file is read with the same `np.load`.
+**Why:** The embeddings are needed to train the point branch, and versioning them
+spares everyone who clones the repository the ~20 min ResNet-50 run. Uncompressed
+the file is 154.5 MiB, above GitHub's limit of 100 MiB per file; compressed it is
+75.0 MiB (many values are close to zero). It sits in `data/` next to `tiles.csv`
+because `data/processed/` stays out of git. Rejected: float16 (42.7 MiB, but no
+longer identical to the script output), Git LFS (extra tool for every user), not
+versioning the file (to be handed over separately).

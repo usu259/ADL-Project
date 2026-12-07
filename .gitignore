@@ -1,7 +1,9 @@
 # Data: raw tiles and processed patches are too large to version.
-# Only the tile list is versioned, so the dataset can be rebuilt (DECISIONS.md D6).
+# Only the tile list (so the dataset can be rebuilt, DECISIONS.md D6) and the
+# image embeddings (D30) are versioned.
 data/*
 !data/tiles.csv
+!data/image_embeddings.npz
 
 # Python
 __pycache__/
