@@ -53,7 +53,6 @@ def class_frequencies(classification):
     return pd.DataFrame({"count": counts, "percent": 100 * counts / counts.sum()},
                         index=pd.Index(codes, name="class"))
 
-
 def acquisition_days(las):
     """Return the number of points per acquisition day, or None if dates cannot be decoded.
 

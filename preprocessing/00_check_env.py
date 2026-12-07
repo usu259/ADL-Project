@@ -18,6 +18,7 @@ import sys
 # Distribution names of the packages listed in requirements.txt.
 REQUIRED_PACKAGES = [
     "laspy", "lazrs", "rasterio", "numpy", "pandas", "matplotlib", "requests", "tqdm",
+    "torch", "torchvision",
 ]
 
 

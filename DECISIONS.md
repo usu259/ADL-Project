@@ -297,3 +297,23 @@ assignment rule of D23).
 campaigns, so the test set measures generalisation to new areas, not to new
 regions. The splits differ in composition (top view, mean share of buildings:
 train 3.6 %, val 8.2 %, test 2.6 %; only 7 test patches are more than 50 % building).
+
+## D29 — Image embeddings: frozen ResNet-50, computed once (2026-12-07, step 9)
+**Decision:** `06_embed_images.py` passes every 224 x 224 RGB crop (scaled to
+[0, 1], ImageNet mean / std) through torchvision's ResNet-50 with the
+`IMAGENET1K_V2` weights and without its classification layer. The embedding is the
+2048-d vector after the global average pooling, stored as float32 and not
+L2-normalised. All patches go to one file, `data/processed/image_embeddings.npz`
+(`embeddings` (N, 2048), `patch_id`, same order as `patches.csv`; ~160 MB). The
+script checks that the images of each tile match `patches.csv`. Computed on the
+local CPU (~20 min); the script uses a GPU if there is one. New dependencies:
+`torch`, `torchvision`.
+**Why:** The image branch is frozen, so its output never changes: computing it once
+makes training much faster and the training code does not need the images. V2 are
+the most recent torchvision weights (80.9 % vs 76.1 % ImageNet top-1). Normalising
+and projecting are left to the training code. One file is the simplest to load.
+Rejected: `IMAGENET1K_V1` weights (only useful to compare with older papers); one
+file per tile (50 files to concatenate at training time).
+**Check (tile 2697-1261):** 400 distinct embeddings, no NaN; for 64 % of the
+patches the nearest neighbour has the same dominant class group (33 % for random
+pairs).
