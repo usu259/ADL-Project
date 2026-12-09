@@ -1,8 +1,3 @@
-"""Central configuration of the preprocessing pipeline.
-
-All paths and parameters live here, so the scripts contain no hard-coded values.
-The reasons behind each value are logged in DECISIONS.md.
-"""
 
 from pathlib import Path
 
@@ -23,6 +18,13 @@ STAC_URL = "https://data.geo.admin.ch/api/stac/v1"
 LIDAR_COLLECTION = "ch.swisstopo.swisssurface3d"     # classified point clouds
 IMAGE_COLLECTION = "ch.swisstopo.swissimage-dop10"   # RGB orthophotos
 IMAGE_GSD = 0.1  # orthophoto resolution in metres (D8)
+
+# --- Forest-type label (D40) --------------------------------------------------
+# "Waldmischungsgrad LFI": 10 m raster of Switzerland (LV95) with the share of
+# deciduous trees, 0-100, in every forest cell; cells without forest are empty.
+FOREST_MIX_URL = ("https://data.geo.admin.ch/ch.bafu.landesforstinventar-waldmischungsgrad/"
+                  "landesforstinventar-waldmischungsgrad/landesforstinventar-waldmischungsgrad_2056.tif")
+FOREST_MIX_CSV = DATA_DIR / "forest_mix.csv"  # one row per patch, versioned
 
 # --- Tile selection (D11) ----------------------------------------------------
 MIN_LIDAR_YEAR = 2024  # only the new LiDAR campaign (COPC, normalised intensity)
